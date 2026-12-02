@@ -47,7 +47,12 @@ def _validate_payload(payload: dict[str, Any]) -> tuple[list[dict], list[dict]]:
     return chunks, claims
 
 
-def verify_claim(claim: dict[str, Any], chunks: list[dict]) -> dict[str, Any]:
+def verify_claim(
+    claim: dict[str, Any],
+    chunks: list[dict],
+    min_quote_chars: int = 20,
+    min_quote_words: int = 4,
+) -> dict[str, Any]:
     """Verify quote existence in the cited chunk and then the retrieved set."""
     quote = claim.get("quote")
     cited_id = claim.get("chunk_id")
@@ -59,6 +64,18 @@ def verify_claim(claim: dict[str, Any], chunks: list[dict]) -> dict[str, Any]:
                 "l1_pass": False, "detail": "Claim is missing a usable quote or chunk_id."}
 
     normalized_quote = normalize_text(quote)
+    if len(normalized_quote) < min_quote_chars or len(normalized_quote.split()) < min_quote_words:
+        return {
+            **base,
+            "verdict": "QUOTE_TOO_SHORT",
+            "matched_chunk_id": None,
+            "l1_pass": False,
+            "detail": (
+                f"Quote is too short or generic (requires at least {min_quote_chars} chars "
+                f"and {min_quote_words} words)."
+            ),
+        }
+
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
     cited_chunk = chunk_by_id.get(cited_id)
 

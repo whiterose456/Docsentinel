@@ -73,6 +73,17 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_payload(self.payload)
 
+    def test_short_quote_rejected(self):
+        self.payload["chunks"][0]["text"] = "The agreement shall terminate on 31 December 2027."
+        self.payload["claims"] = [{
+            "text": "The agreement exists.",
+            "chunk_id": "p1",
+            "quote": "The agreement",
+        }]
+        report = verify_payload(self.payload)
+        self.assertEqual(report["claims"][0]["verdict"], "QUOTE_TOO_SHORT")
+        self.assertTrue(report["abstained"])
+
 
 if __name__ == "__main__":
     unittest.main()
