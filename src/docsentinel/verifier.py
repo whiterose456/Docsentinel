@@ -95,10 +95,22 @@ def verify_claim(
             "detail": "Quote was not found in any retrieved chunk."}
 
 
-def verify_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def verify_payload(
+    payload: dict[str, Any],
+    min_quote_chars: int = 20,
+    min_quote_words: int = 4,
+) -> dict[str, Any]:
     """Validate and verify every claim, then apply a conservative abstention rule."""
     chunks, claims = _validate_payload(payload)
-    results = [verify_claim(claim, chunks) for claim in claims]
+    results = [
+        verify_claim(
+            claim,
+            chunks,
+            min_quote_chars=min_quote_chars,
+            min_quote_words=min_quote_words,
+        )
+        for claim in claims
+    ]
     all_provenance_verified = bool(results) and all(
         result["verdict"] == "QUOTE_VERIFIED" for result in results
     )

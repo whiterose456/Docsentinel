@@ -1,4 +1,4 @@
-import fitz
+import pymupdf
 from docsentinel.ingestion import chunk_text, ingest_pdf_bytes
 
 
@@ -15,7 +15,7 @@ def test_chunk_text_preserves_offsets_and_ids():
 
 
 def test_ingest_pdf_bytes_extracts_pages():
-    doc = fitz.open()
+    doc = pymupdf.open()
     page1 = doc.new_page()
     page1.insert_text((72, 72), "The agreement terminates on 31 December 2027.")
     page2 = doc.new_page()

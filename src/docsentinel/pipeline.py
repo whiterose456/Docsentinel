@@ -72,7 +72,9 @@ def run_verified_qa(
             }
         else:
             l1_report = verify_payload(
-                {"question": question, "chunks": retrieved, "claims": gen.claims}
+                {"question": question, "chunks": retrieved, "claims": gen.claims},
+                min_quote_chars=cfg.min_quote_chars,
+                min_quote_words=cfg.min_quote_words,
             )
             enriched_claims: list[dict[str, Any]] = []
             for claim_res in l1_report["claims"]:

@@ -87,7 +87,7 @@ def ingest_pdf_bytes(
 ) -> list[DocumentChunk]:
     """Extract text per page from PDF bytes using PyMuPDF and chunk with provenance."""
     try:
-        import fitz  # PyMuPDF
+        import pymupdf
     except ImportError as exc:
         raise RuntimeError(
             "PyMuPDF (pymupdf) is required for PDF ingestion. Install with: pip install pymupdf"
@@ -96,7 +96,7 @@ def ingest_pdf_bytes(
     doc_id = _sanitize_doc_id(filename)
     all_chunks: list[DocumentChunk] = []
 
-    with fitz.open(stream=data, filetype="pdf") as doc:
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
         for page_index, page in enumerate(doc, start=1):
             page_text = page.get_text("text") or ""
             page_chunks = chunk_text(
