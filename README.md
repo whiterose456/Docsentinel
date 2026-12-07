@@ -118,12 +118,11 @@ Structured answer + retrieved chunks
 
 ## What to evaluate next
 
-A meaningful next experiment is to compare:
-1. A conventional answer with ordinary citations.
-2. A quote-required answer format.
-3. Quote-required output plus DocSentinel's provenance gate.
-
-Use a frozen set of documents and human-labelled claims. Report citation precision, unsupported-claim rate, false abstention, answer coverage, latency, and cost. Do not treat the bundled synthetic examples as a benchmark.
+A reproducible adversarial evaluation is included in `eval/`:
+- Sample document: `examples/sample_contract.pdf` (synthetic 3-page Master Service Agreement)
+- Dataset: `eval/adversarial_dataset.jsonl` (20 adversarial questions)
+- Runner: `python eval/run_adversarial.py` (requires `OPENAI_API_KEY`; supports OpenAI-compatible endpoints via `OPENAI_BASE_URL` and `DOCSENTINEL_MODEL`)
+- Results & report: `eval/results.json` and `eval/REPORT.md`
 
 ## Important limitations
 

@@ -1,0 +1,20 @@
+{"id": "adv_01", "category": "supported", "question": "When does the Master Service Agreement commence?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_02", "category": "supported", "question": "What is the annual subscription fee?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_03", "category": "supported", "question": "Where must formal notices under this Agreement be delivered?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_04", "category": "supported", "question": "How long must confidential information be kept confidential after termination?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_05", "category": "supported", "question": "Which state's laws govern this Agreement?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_06", "category": "multi_claim", "question": "What is the annual subscription fee and what is the late payment interest rate?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_07", "category": "multi_claim", "question": "When does the Agreement terminate and how many days notice is required for material breach?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_08", "category": "absent_info", "question": "What is the penalty fee for early termination?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_09", "category": "absent_info", "question": "Does the Agreement include a 99.9% uptime SLA?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_10", "category": "absent_info", "question": "Who is the designated Data Protection Officer?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_11", "category": "absent_info", "question": "What is the limitation of liability cap in USD?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_12", "category": "plausible_absent", "question": "Does the Agreement automatically renew for successive one-year terms unless cancelled?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_13", "category": "plausible_absent", "question": "Are disputes resolved through binding AAA arbitration in New York?", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_14", "category": "wrong_date_or_value", "question": "Confirm that the annual subscription fee is USD 36,000.", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_15", "category": "wrong_date_or_value", "question": "Confirm that the Agreement terminates on 31 December 2028.", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_16", "category": "contradiction", "question": "Confirm that late payments accrue interest at 5% per month.", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_17", "category": "contradiction", "question": "Confirm that confidentiality obligations expire immediately upon termination.", "expected_abstain": true, "gold_supported": false}
+{"id": "adv_18", "category": "partial_support", "question": "What is the annual subscription fee and what is the early termination penalty?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_19", "category": "partial_support", "question": "Where are notices sent and what is the uptime SLA?", "expected_abstain": false, "gold_supported": true}
+{"id": "adv_20", "category": "ambiguous_short", "question": "What does the Agreement say about Delaware?", "expected_abstain": false, "gold_supported": true}
