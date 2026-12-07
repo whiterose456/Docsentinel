@@ -50,4 +50,4 @@ Evaluated 8 controlled adversarial claims (1 supported, 7 unsupported: wrong val
 
 **Verdict: Ready for resubmission with documented caveats.**
 - **What is solid:** All 6 original mentor gaps are resolved (PyMuPDF ingestion, BM25/hybrid retrieval, live LLM generation, L1 short-quote/attribution checks, L2 semantic entailment, and Streamlit UI). Unsupported-claim detection on controlled adversarial cases is 100% (`7/7`), and 100% (`10/10`) of unanswerable/contradictory questions safely abstained.
-- **Honest limitation:** End-to-end answer coverage on `mercury-2` is conservative (`70%` abstention accuracy due to 6 false abstentions). This is a known trade-off of strict L1+L2 gating and prompt/model sensitivity, not a silent failure.
+- **Honest limitation:** End-to-end answer coverage on `mercury-2` is conservative (`70%` abstention accuracy due to 6 false abstentions). 
