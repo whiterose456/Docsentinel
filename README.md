@@ -1,141 +1,141 @@
 # DocSentinel
 
-**Evidence-first document QA with an interactive citation-verification demo.**
+**Evidence-first document QA and claim-level verification.**
 
-DocSentinel is a research-oriented prototype for checking whether an AI-generated claim is traceable to the document evidence it cites. It combines a deterministic verification core with a small web interface for inspecting claim-level provenance decisions.
-
-> **Current scope:** the verifier checks quote existence and source-chunk attribution (L1). It does **not** claim semantic entailment, factual truth, or end-to-end LLM QA.
-
-## Interactive demo
+DocSentinel ingests PDF documents, retrieves relevant passages, generates structured claim-and-quote answers via an OpenAI-compatible LLM, and verifies each claim through **L1 deterministic provenance checks** and **L2 semantic entailment** before returning an answer or abstaining.
 
 ![DocSentinel interface preview](docs/assets/demo-preview.svg)
 
-Run the app locally:
+---
 
-\`\`\`bash
+## Architecture
+
+```text
+PDF Upload / File
+        │
+        ▼
+[PyMuPDF Ingestion] ──► Page-aware overlapping chunks (doc_id, page, char_start, char_end)
+        │
+        ▼
+[HybridRetriever] ────► BM25 (BM25Okapi) + RRF (optional dense embeddings via embed_fn)
+        │
+        ▼
+[LLMGenerator] ───────► Baseline RAG prose  OR  Structured JSON (claims + quote + chunk_id)
+        │
+        ▼
+[L1 Verifier] ────────► QUOTE_VERIFIED | QUOTE_TOO_SHORT | MISATTRIBUTED | QUOTE_NOT_FOUND | UNATTRIBUTED
+        │
+        ▼ (only L1-verified claims proceed)
+[L2 Entailment] ──────► SUPPORTED | CONTRADICTED | INSUFFICIENT (LLM NLI, with lexical fallback)
+        │
+        ▼
+[Abstention Gate] ────► RETURN_VERIFIED (filtered supported claims)  OR  ABSTAIN + JSON Audit
+```
+
+---
+
+## Implemented Capabilities
+
+1. **PDF Ingestion & Page-Aware Chunking (`src/docsentinel/ingestion.py`):**
+   - Extracts text per page using `pymupdf` (`ingest_pdf_bytes`, `ingest_pdf_file`).
+   - Splits text into overlapping chunks (`chunk_size=800`, `chunk_overlap=150` by default) with stable `chunk_id` (`{doc_id}::p{page}::c{idx}`), `doc_id`, `page`, `char_start`, and `char_end`.
+2. **Retrieval (`src/docsentinel/retrieval.py`):**
+   - `HybridRetriever` uses `BM25Okapi` lexical retrieval and Reciprocal Rank Fusion (RRF) offline.
+   - *Limitation:* Dense vector retrieval is supported when an `embed_fn` is passed, but `pipeline.py` currently runs BM25-only by default.
+3. **OpenAI-Compatible LLM Generation (`src/docsentinel/generator.py`):**
+   - Supports **Baseline RAG** (`generate_baseline`) and **Structured Claim+Quote RAG** (`generate_structured`) via the `openai` SDK (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `DOCSENTINEL_MODEL`).
+   - Handles API errors, timeouts, and malformed JSON safely, returning `ABSTAIN` instead of crashing.
+4. **L1 Quote & Provenance Verification (`src/docsentinel/verifier.py`):**
+   - Normalizes formatting noise (`NFKC`, soft hyphens, curly quotes/dashes, whitespace, casefolding).
+   - Verifies quote existence in the cited chunk (`QUOTE_VERIFIED`), detects quotes in other chunks (`MISATTRIBUTED`), rejects missing quotes/IDs (`QUOTE_NOT_FOUND`, `UNATTRIBUTED`), and rejects short/generic quotes (`QUOTE_TOO_SHORT`, default `< 20` chars or `< 4` words).
+5. **L2 Semantic Entailment (`src/docsentinel/entailment.py`):**
+   - Evaluates whether a `QUOTE_VERIFIED` quote semantically supports the claim (`SUPPORTED`, `CONTRADICTED`, `INSUFFICIENT`) using an LLM NLI judge.
+   - *Limitation:* If no LLM client is available or the NLI call times out, it falls back to a deterministic lexical-overlap heuristic (`l2_method="lexical_fallback"`), which is explicitly marked as not a full semantic NLI judgment.
+6. **End-to-End Pipeline & Logging (`src/docsentinel/pipeline.py`, `src/docsentinel/logging_utils.py`):**
+   - Filters to supported claims (`RETURN_VERIFIED`) or abstains (`ABSTAIN`) when no claims pass L1 + L2, logging latency, token usage, and estimated cost.
+
+---
+
+## Installation & Setup
+
+Requires Python 3.10+.
+
+```bash
 git clone https://github.com/whiterose456/Docsentinel.git
 cd Docsentinel
 python -m pip install -e .
 python -m pip install -r requirements.txt
+```
+
+### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENAI_API_KEY` | *(none)* | Required for live LLM generation and LLM-based L2 NLI |
+| `OPENAI_BASE_URL` | *(OpenAI default)* | Optional OpenAI-compatible base URL (e.g., `https://api.inceptionlabs.ai/v1`) |
+| `DOCSENTINEL_MODEL` | `gpt-4o-mini` | Model ID (e.g., `gpt-4o-mini`, `mercury-2`) |
+| `DOCSENTINEL_CHUNK_SIZE` | `800` | Character chunk size |
+| `DOCSENTINEL_CHUNK_OVERLAP` | `150` | Character overlap between chunks |
+| `DOCSENTINEL_TOP_K` | `5` | Number of retrieved chunks |
+| `DOCSENTINEL_MIN_QUOTE_CHARS` | `20` | Minimum normalized quote length for L1 |
+| `DOCSENTINEL_MIN_QUOTE_WORDS` | `4` | Minimum quote word count for L1 |
+| `DOCSENTINEL_L2_ENABLED` | `true` | Enable L2 semantic entailment (`true`/`false`) |
+
+---
+
+## Usage
+
+### Streamlit UI
+
+```bash
 streamlit run app.py
-\`\`\`
+```
 
-The app lets you:
-- Load a clean, mixed, or adversarial example.
-- Edit the structured JSON or upload your own JSON payload.
-- Run quote and provenance checks.
-- Inspect each claim's verdict and the source chunk involved.
-- View the machine-readable audit report.
+- **Tab 1 · Live PDF QA (Baseline vs. Verified):** Upload a PDF, ask a question, and compare Baseline RAG against DocSentinel's L1+L2 verified output and claim-level audit.
+- **Tab 2 · Deterministic L1 JSON Verifier:** Test L1 quote/provenance verification offline using built-in or custom JSON payloads.
 
-### Publish a live demo
+### CLI
 
-The app is compatible with Streamlit Community Cloud:
-1. Push this repository to GitHub.
-2. Open [share.streamlit.io](https://share.streamlit.io/).
-3. Create an app from this repository, choose branch **main**, and set the main file to **app.py**.
-4. Set the Python version to 3.10 or newer if prompted.
-
-No API key is required. The demo is deterministic and runs locally; deployment is a separate step and requires you to publish the app through your Streamlit account.
-
-## Why DocSentinel?
-
-A citation can look convincing while pointing to the wrong passage—or to text that does not exist. DocSentinel makes the first part of that problem testable:
-
-1. Require each claim to include a source chunk ID and a verbatim quote.
-2. Normalize harmless text-format differences.
-3. Check whether the quote occurs in the cited chunk.
-4. If not, search the rest of the retrieved evidence to detect misattribution.
-5. Abstain when evidence provenance cannot be established.
-
-The key distinction: **quote existence is not the same as semantic support**. A quote can exist and still fail to support a claim. The current MVP reports **QUOTE_VERIFIED**, not **SUPPORTED**.
-
-## Quickstart: CLI
-
-Requires Python 3.10+.
-
-\`\`\`bash
-python -m pip install -e .
+```bash
+# Deterministic offline demo
 python -m docsentinel demo
-python -m unittest discover -s tests -v
+
+# Verify a structured JSON payload
 python -m docsentinel verify --input examples/verification_case.json
-\`\`\`
 
-## Current verdicts
+# End-to-end PDF QA (requires OPENAI_API_KEY)
+python -m docsentinel ask --pdf examples/sample_contract.pdf --question "When does the Master Service Agreement commence?"
+```
 
-| Verdict | Meaning |
-|---|---|
-| **QUOTE_VERIFIED** | Normalized quote exists in the cited chunk. Provenance is verified; semantic support is not. |
-| **MISATTRIBUTED** | Quote is absent from the cited chunk but exists in another retrieved chunk. |
-| **QUOTE_NOT_FOUND** | Quote cannot be found in any retrieved chunk. |
-| **UNATTRIBUTED** | Claim has no usable quote or chunk ID. |
+---
 
-The decision layer abstains if there are no claims or any claim fails provenance verification. This is intentionally conservative.
+## Evaluation & Results
 
-## Architecture
+Reproducible adversarial evaluation is in `eval/` using the synthetic 3-page `examples/sample_contract.pdf`:
 
-\`\`\`text
-Structured answer + retrieved chunks
-                |
-                v
-        Input validation
-                |
-                v
-   L1: normalized quote matching
-       |                  |
-       | cited chunk      | other retrieved chunk
-       v                  v
- QUOTE_VERIFIED       MISATTRIBUTED
-                          |
-                 no match anywhere
-                          v
-                    QUOTE_NOT_FOUND
-                |
-                v
-       Claim-level verdicts
-                |
-                v
-     Answer / abstain decision
-                |
-                v
-       JSON audit report
-\`\`\`
+```bash
+python eval/run_adversarial.py
+```
 
-## Prototype status
+Measured results with `mercury-2` (`eval/results.json`, `eval/REPORT.md`):
+- **Claim-Level Independent Audit (8 controlled adversarial claims):**
+  - Precision: `1.000` (`1/1`) | Recall: `1.000` (`1/1`)
+  - Unsupported Claim Detection Rate: `1.000` (`7/7`) | False Acceptance Rate: `0.000` (`0/7`)
+  - L1 Attribution Accuracy: `0.750` (`6/8`)
+- **Question-Level End-to-End (20 questions):**
+  - Abstention Accuracy: `0.700` (`14/20` — `10/10` unanswerable/contradictory questions abstained; `6/10` answerable/partial questions falsely abstained)
+  - Average Latency: `1164.23 ms` | Total Estimated Cost: `\$0.012474`
 
-- [x] Deterministic quote-existence check
-- [x] Wrong-chunk / misattribution detection
-- [x] Explicit abstention decision
-- [x] JSON CLI and reproducible demo
-- [x] Unit tests for normalization and verdicts
-- [x] Structured audit output
-- [x] Interactive Streamlit inspection interface
-- [x] User-supplied JSON payload support
-- [ ] PDF ingestion with page and character-offset metadata
-- [ ] Dense + BM25 hybrid retrieval
-- [ ] LLM answer generation with structured output
-- [ ] Semantic entailment verification
-- [ ] Frozen evaluation set and baseline study
+---
 
-## What to evaluate next
+## Testing
 
-A reproducible adversarial evaluation is included in `eval/`:
-- Sample document: `examples/sample_contract.pdf` (synthetic 3-page Master Service Agreement)
-- Dataset: `eval/adversarial_dataset.jsonl` (20 adversarial questions)
-- Runner: `python eval/run_adversarial.py` (requires `OPENAI_API_KEY`; supports OpenAI-compatible endpoints via `OPENAI_BASE_URL` and `DOCSENTINEL_MODEL`)
-- Results & report: `eval/results.json` and `eval/REPORT.md`
+```bash
+pytest -v
+```
 
-## Important limitations
-
-- A matching quote proves only that the text exists in the cited chunk.
-- It does not prove entailment, factual truth, causality, or that a model relied on the quote.
-- No LLM, retriever, PDF parser, or semantic NLI model is included in this iteration.
-- Results are corpus-bounded: source documents themselves may be incorrect.
-- Normalization is designed primarily for English/Latin-script text.
-
-## Project positioning
-
-DocSentinel is an experimental reliability layer for document-grounded AI—not a production legal, financial, or medical advice system. The immediate research question is whether auditable claim-level provenance checks, followed by calibrated semantic verification, can reduce unsupported answers at an acceptable coverage and latency cost.
+All 22 unit and integration tests pass (`test_verifier.py`, `test_ingestion.py`, `test_retrieval.py`, `test_pipeline.py`).
 
 ## License
 
-MIT. Dataset and model licenses must be checked separately before redistribution.
+MIT.
