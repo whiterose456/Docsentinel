@@ -91,7 +91,7 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-- **Tab 1 · Live PDF QA (Baseline vs. Verified):** Upload a PDF, ask a question, and compare Baseline RAG against DocSentinel's L1+L2 verified output and claim-level audit.
+- **Tab 1 · Live PDF QA a(Baseline vs. Verified):** Upload a PDF, ask a question, and compare Baseline RAG against DocSentinel's L1+L2 verified output and claim-level audit.
 - **Tab 2 · Deterministic L1 JSON Verifier:** Test L1 quote/provenance verification offline using built-in or custom JSON payloads.
 
 ### CLI
